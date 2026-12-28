@@ -1,0 +1,25 @@
+{
+  "type": "data-only",
+  "old_version": "3.2.0",
+  "chip": "esp32s3",
+  "files": [
+    {
+      "file": "partition-table.bin",
+      "offset": "0x8000",
+      "size": 4096,
+      "sha256": "95114880dafbee18b143fb60a6b2034a55e12501825d0082b55d1ac2531aa686"
+    },
+    {
+      "file": "nvs_phy.bin",
+      "offset": "0x9000",
+      "size": 28672,
+      "sha256": "3a8afa062155ebf21487eadb050ecf881607a5a438819eb31cb8e639a3749771"
+    },
+    {
+      "file": "vault_resident.bin",
+      "offset": "0x310000",
+      "size": 393216,
+      "sha256": "5d85ab4f75b81f0da9846d541d5f6ae2ed04df05b760acb9273524c251059a3e"
+    }
+  ]
+}
