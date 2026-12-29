@@ -184,6 +184,9 @@ namespace PrivateKeyStudio {
   void ClearViews(){accountData.Clear();fingerCount=-1;searchAccounts.Clear();accountCount.Text="Chưa mở kho";accounts.Items.Clear();fingers.Items.Clear();keys.Items.Clear();keyUnlocked=false;bootLoaded=false;quickLoaded=false;qFavorite.Items.Clear();qRows.Controls.Clear();qIds.Clear();qModeFields.Clear();pinState.Text="Chưa mở kho";fingerState.Text="Chưa mở kho";bootTitle.Clear();bootSub.Clear();logoImage="";bootState.Text="Chưa tải cấu hình";if(theme.Items.Count>0)theme.SelectedIndex=0;if(logo.Items.Count>0)logo.SelectedIndex=0;tftPreview.Invalidate();wifiStatus.Text="Kho đang khóa";}
   bool Confirm(string s){return MessageBox.Show(this,s,"Xác nhận",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;}
   public Studio(){
+   this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(
+       Application.ExecutablePath
+   );
    Text="PrivateKey Studio 3.1.2 • Portable";StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);Size=new Size(1320,850);MinimumSize=new Size(940,650);BackColor=Bg;ForeColor=Ink;Font=Design.FontAt(10.5f);
    Design.Buffered(this);
    var sidebar=new Panel{Dock=DockStyle.Left,Width=228,BackColor=Design.Sidebar,Tag="sidebar"};

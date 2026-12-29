@@ -8,7 +8,7 @@ if not exist "%CSC%" (
  pause
  exit /b 1
 )
-"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /win32manifest:Studio.manifest /out:PrivateKeyStudio_3.1.2.new.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.Management.dll Studio.cs Wired.cs ModernUI.cs AssemblyInfo.cs
+"%CSC%" /nologo /target:winexe /platform:anycpu /win32icon:Logo_DK.ico /optimize+ /codepage:65001 /win32manifest:Studio.manifest /out:PrivateKeyStudio_3.1.2.new.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.Management.dll Studio.cs Wired.cs ModernUI.cs AssemblyInfo.cs
 if errorlevel 1 (
  echo Build failed. Copy the error above.
  pause
