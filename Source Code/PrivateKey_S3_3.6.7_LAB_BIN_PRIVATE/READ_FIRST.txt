@@ -1,0 +1,1 @@
+LAB BUILD ONLY. DO NOT FLASH TO SECURE DEVICE. Private firmware contains TLS key. No public distribution. Offsets: 0x0 bootloader; 0x8000 partition; 0x10000 app. Do not erase flash. APP ONLY at 0x10000 if verified matching legacy-lab partition/bootloader and no secure boot/encryption. Hardware compatibility not verified.

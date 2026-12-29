@@ -1,13 +1,13 @@
-# PrivateKey S3 — 3.4.2 Multi Gestures
+# PrivateKey S3 — 3.6.7 LAB
 
-**Personal Security Key · FIDO2 / WebAuthn · Biometric Authentication · Password Vault · USB HID · Secure Wired Management**
+**Personal Security Key · FIDO2 / WebAuthn · Biometric Authentication · Password Vault · USB HID · BLE HID · ZW111 LED Profiles · Secure Wired Management**
 
-PrivateKey S3 là khóa bảo mật cá nhân sử dụng ESP32-S3, cảm biến vân tay ZW111 và màn hình TFT. Thiết bị vừa làm khóa xác thực WebAuthn, vừa quản lý kho thông tin đăng nhập và tự động điền tên đăng nhập/mật khẩu qua USB HID. Người dùng điều khiển trực tiếp bằng ba nút vật lý và quản trị bằng Dashboard Wi-Fi trên điện thoại hoặc PrivateKey Studio Portable trên máy tính.
+PrivateKey S3 là khóa bảo mật cá nhân sử dụng ESP32-S3, cảm biến vân tay ZW111 và màn hình TFT. Thiết bị vừa làm khóa xác thực WebAuthn, vừa quản lý kho thông tin đăng nhập và tự động điền tên đăng nhập/mật khẩu qua USB HID hoặc BLE HID. Người dùng điều khiển trực tiếp bằng ba nút vật lý và quản trị bằng Dashboard Wi-Fi trên điện thoại hoặc PrivateKey Studio Portable trên máy tính.
 
 | Thông tin | Phiên bản / cấu hình |
 |---|---|
-| Firmware | **3.4.2 Multi Gestures** |
-| Ứng dụng PC | **PrivateKey Studio 3.1.2 Portable** |
+| Firmware | **3.6.7 LAB** |
+| Ứng dụng PC | **PrivateKey Studio 3.2.4 Portable** |
 | Dashboard | Wi-Fi HTTPS trực tiếp trên ESP32-S3 |
 | Framework | ESP-IDF v5.5 |
 | Vi điều khiển | ESP32-S3 DevKit, flash 16 MB, ví dụ N16R8 |
@@ -19,6 +19,8 @@ PrivateKey S3 là khóa bảo mật cá nhân sử dụng ESP32-S3, cảm biến
 | Trạng thái | Thử nghiệm, chưa chứng nhận FIDO / chưa kiểm toán độc lập |
 
 > **Đọc trước khi sử dụng:** Không dùng thiết bị thử nghiệm làm phương thức đăng nhập duy nhất cho tài khoản quan trọng. Luôn giữ phương thức phục hồi độc lập và ít nhất một bản sao lưu riêng tư. Bản nguồn 3.4.2 và Studio 3.1.2 chưa được xác nhận build và chạy trên phần cứng thật trong gói phát hành. Tài liệu này mô tả hành vi theo mã nguồn, không phải giấy chứng nhận an toàn hay kết quả nghiệm thu.
+
+> **Phạm vi cập nhật:** README này giữ nguyên tài liệu kỹ thuật 3.4.2 / Studio 3.1.2 làm baseline và bổ sung thay đổi 3.6.7 LAB / Studio 3.2.4 theo lịch sử phát triển. Chưa đối chiếu trực tiếp ZIP mã nguồn mới nhất hoặc nghiệm thu trên bo thật. Các thông số, menu, giới hạn, tên tệp và quy trình cũ ở mục 1–24 chỉ là tham chiếu kế thừa, không phải xác nhận rằng chúng không thay đổi. Khi có khác biệt, ưu tiên mục 25–29 và kiểm tra gói phát hành thực tế.
 
 ## Mục lục
 
@@ -47,9 +49,15 @@ PrivateKey S3 là khóa bảo mật cá nhân sử dụng ESP32-S3, cảm biến
 - [23. Cấu trúc dự án và tài liệu đối chiếu](#23-cấu-trúc-dự-án-và-tài-liệu-đối-chiếu)
 - [24. Giới hạn và định hướng](#24-giới-hạn-và-định-hướng)
 
+- [25. Cập nhật 3.6.7 LAB](#25-cập-nhật-367-lab)
+- [26. USB HID và BLE HID](#26-usb-hid-và-ble-hid)
+- [27. Cấu hình LED ZW111](#27-cấu-hình-led-zw111)
+- [28. Nâng cấp firmware và Studio](#28-nâng-cấp-firmware-và-studio)
+- [29. Kiểm thử bổ sung](#29-kiểm-thử-bổ-sung)
+
 ## 1. Tổng quan chức năng
 
-| Nhóm | Khả năng trong mã nguồn 3.4.2 |
+| Nhóm | Khả năng kế thừa từ 3.4.2 |
 |---|---|
 | Security Key | USB HID FIDO2/CTAP2, ES256, PIN FIDO và xác thực chủ bằng ZW111 |
 | Passkey | Credential resident/discoverable tối đa 128 slot; không phải mọi credential đều hiện trong kho resident |
@@ -299,7 +307,7 @@ WebAuthn.io là môi trường thử nghiệm; các dịch vụ như Google, Mic
 
 ## 9. AutoType và Auto Login
 
-AutoType cần Native USB; Dashboard/Studio chỉ quản lý mục lưu và tùy chọn, **không có lệnh từ xa để tự gõ mật khẩu**.
+Trong baseline 3.4.2, AutoType cần Native USB; từ dòng 3.6.x có thêm BLE HID độc lập (mục 26). Dashboard/Studio chỉ quản lý mục lưu và tùy chọn, **không có lệnh từ xa để tự gõ mật khẩu**.
 
 ### Nhập PIN bằng ba nút
 
@@ -830,4 +838,109 @@ Dấu mốc tài liệu: đọc trực tiếp ZIP source, notebook và ZIP Studi
 
 ---
 
-**PrivateKey S3 / PrivateKey Studio — tài liệu hướng dẫn sử dụng và bảo trì, phiên bản 3.4.2 / 3.1.2.** Luôn giữ khóa dự phòng, kiểm thử bằng dữ liệu giả và sử dụng đúng gói firmware đã xác minh.
+**PrivateKey S3 / PrivateKey Studio — baseline kỹ thuật 3.4.2 / 3.1.2, cập nhật 3.6.7 LAB / 3.2.4.** Luôn giữ khóa dự phòng, kiểm thử bằng dữ liệu giả và sử dụng đúng gói firmware đã xác minh.
+
+
+## 25. Cập nhật 3.6.7 LAB
+
+| Phiên bản | Thay đổi theo lịch sử phát triển |
+|---|---|
+| 3.6.2 | Cải tiến nhập liệu và kết nối |
+| 3.6.4 | Tách USB HID và BLE HID, tùy chỉnh màu LED |
+| 3.6.5 | Cải tiến ổn định BLE, xử lý lỗi ngắt khi vừa kết nối |
+| 3.6.7 LAB | Cấu hình hiệu ứng LED riêng theo bốn trạng thái vân tay; kế thừa cải tiến BLE 3.6.5 |
+| Studio 3.2.4 Portable | Quản trị cấu hình LED theo trạng thái |
+
+Các thay đổi trên là mô tả phát hành từ lịch sử dự án, chưa phải kết quả kiểm thử. BLE HID là bàn phím Bluetooth, không đồng nghĩa với FIDO qua BLE. Các chức năng FIDO, vault, PIN, gesture và quản trị TLS ở baseline vẫn là yêu cầu cần kiểm tra hồi quy.
+
+## 26. USB HID và BLE HID
+
+| Tiêu chí | USB HID | BLE HID |
+|---|---|---|
+| Kênh nhập | Native USB | Bluetooth LE |
+| Kết nối máy đích | Cáp data | Ghép nối bàn phím |
+| Cấp nguồn ESP32 | USB | USB, không cần cáp data đến máy đích |
+| Chọn chế độ | Nhập USB | Nhập Bluetooth |
+| Xác thực | PIN AutoType và vân tay chủ | Yêu cầu giữ nguyên PIN AutoType và vân tay chủ |
+| FIDO | Native USB | Không xác nhận hỗ trợ |
+
+### Sử dụng BLE
+
+1. Cấp nguồn ESP32-S3, chọn chế độ nhập Bluetooth trên TFT.
+2. Bật Bluetooth trên máy đích, tìm tên thiết bị đang quảng bá và ghép nối.
+3. Chờ trạng thái HID sẵn sàng, mở trình soạn thảo với dữ liệu giả.
+4. Chọn chức năng thử bàn phím nếu có; chuỗi thử được mô tả ở phiên bản trước là `demo123`.
+5. Chọn tài khoản, nhập PIN AutoType, xác thực vân tay chủ và xác nhận vật lý theo TFT trước khi gửi phím.
+6. Kiểm tra kết quả, thoát chế độ khi hoàn tất.
+
+Không tự chuyển sang USB nếu BLE mất kết nối. Yêu cầu an toàn: hủy lượt nhập đang dang dở, không tự gửi lại bí mật sau reconnect, không gửi đồng thời qua hai transport. Cần xác minh hành vi này trên firmware thật. Caps Lock Guard qua BLE cũng cần kiểm thử riêng vì host có thể xử lý LED report khác USB.
+
+### Khi BLE không ổn định
+
+- Kiểm tra nguồn USB và log reset/brownout.
+- Xóa ghép nối cũ trên host rồi ghép nối lại; không xóa vault hoặc FIDO.
+- Kiểm tra đúng chế độ BLE và trạng thái HID, không chỉ trạng thái Connected của hệ điều hành.
+- Thử trên một host, kiểm tra log khi kết nối/ngắt, thử lại sau reboot.
+- Không coi bản 3.6.5/3.6.7 đã khắc phục hoàn toàn nếu chưa chạy thử liên tục.
+
+## 27. Cấu hình LED ZW111
+
+Studio 3.2.4 Portable được mô tả hỗ trợ bốn profile độc lập:
+
+| Trạng thái | Cấu hình gợi ý |
+|---|---|
+| Bình thường | Tắt hoặc sáng nhẹ |
+| Chuẩn bị quét | Hiệu ứng thở |
+| Quét thành công | Xanh lá, sáng 1 giây |
+| Quét thất bại | Đỏ, nhấp nháy 2 lần |
+
+Mỗi profile được mô tả hỗ trợ tắt LED hoặc chọn trong 7 màu, sáng liên tục, thở, nhấp nháy, fade, màu chuyển tiếp, tốc độ và số lần lặp. Không khẳng định mã màu, đơn vị tốc độ hoặc giới hạn tham số khi chưa đọc driver ZW111 mới nhất. Tắt LED không đồng nghĩa tắt cảm biến.
+
+### Thiết lập
+
+1. Mở Studio 3.2.4, vào phiên quản trị USB hoặc Wi-Fi bằng vân tay chủ, xác minh TLS và mở kho bằng Master.
+2. Tìm phần cấu hình LED ZW111, tải cấu hình hiện tại nếu giao diện hỗ trợ.
+3. Chọn từng trạng thái, màu, hiệu ứng, tốc độ, số lần lặp và màu chuyển tiếp nếu có.
+4. Lưu cấu hình; thử từng trạng thái bằng vân tay đúng và ngón chưa đăng ký.
+5. Ngắt nguồn, bật lại và kiểm tra cấu hình còn giữ. Kiểm tra hiệu ứng thành công/thất bại kết thúc đúng và trở về trạng thái bình thường.
+
+Tên nút và vị trí tab cụ thể cần đối chiếu EXE mới. Cấu hình lưu sau mất nguồn là tính năng được mô tả, cần xác nhận bằng kiểm thử. LED chỉ phản ánh trạng thái, không phải bằng chứng độc lập rằng quyền truy cập đã được cấp.
+
+## 28. Nâng cấp firmware và Studio
+
+Gói được xác định từ lịch sử phát hành:
+
+- `PrivateKey_S3_3.6.7_Source.zip`
+- `PrivateKey_S3_3.6.7_Colab.ipynb`
+- PrivateKey Studio 3.2.4 Portable (tên ZIP/EXE chính xác chưa đối chiếu).
+
+Không dùng các liên kết 3.4.2 ở mục 23 để tải bản mới. Build notebook 3.6.7 trên Colab, chỉ tải gói nạp khi build thành công và có đầy đủ BIN, manifest, checksum, flasher_args và fingerprint TLS nếu được tạo. Sao lưu full 16 MB trước nâng cấp; kiểm tra bảng phân vùng và tương thích dữ liệu. Dùng chế độ nâng cấp giữ dữ liệu nếu công cụ mới xác nhận hỗ trợ. Không mặc định menu nạp 1–4 hoặc offset cũ còn nguyên. Không erase flash để xử lý lỗi BLE/LED.
+
+Sau nạp, đọc App version qua UART, kiểm tra 3.6.7 LAB, chọn fingerprint TLS đúng gói mới. Giải nén Studio 3.2.4 vào thư mục riêng, chạy BAT đi kèm nếu cần build EXE. Kiểm tra title/version, kết nối COM và Wi-Fi, đọc vault trước khi thay đổi. Không tạo lại owner hoặc kho nếu dữ liệu cũ còn hoạt động.
+
+## 29. Kiểm thử bổ sung
+
+Toàn bộ T01–T46 ở mục 21 là kiểm thử hồi quy; thay kỳ vọng phiên bản bằng 3.6.7 / 3.2.4, xác minh lại số tab, cấu hình gesture và layout theo mã nguồn mới. Các ca bổ sung dưới đây chưa chạy.
+
+| ID | Kiểm thử | Kỳ vọng |
+|---|---|---|
+| T47 | Ghép nối BLE | HID sẵn sàng, không reset |
+| T48 | BLE liên tục 30 phút | Không ngắt ngoài ý muốn |
+| T49 | Ngắt và ghép nối lại | Không tự nhập dữ liệu |
+| T50 | Thử bàn phím BLE | Chuỗi thử đúng |
+| T51 | USB/BLE cùng kết nối | Chỉ gửi qua kênh đã chọn |
+| T52 | BLE mất kết nối giữa AutoType | Hủy, không phát lại bí mật |
+| T53 | BLE PIN/vân tay sai | Không gửi thông tin |
+| T54 | Caps Lock BLE | Kiểm tra LED report, không gõ khi chưa xác minh |
+| T55 | LED bình thường | Đúng profile đã lưu |
+| T56 | LED chuẩn bị quét | Đúng hiệu ứng |
+| T57 | LED thành công | Đúng màu, thời gian, số lần lặp |
+| T58 | LED thất bại | Đúng màu, hiệu ứng, số lần lặp |
+| T59 | Tắt LED | Không sáng, cảm biến vẫn xác thực |
+| T60 | Đổi màu/hiệu ứng/tốc độ | Áp dụng đúng giới hạn module |
+| T61 | Ngắt nguồn | Bốn profile được duy trì |
+| T62 | Nâng cấp từ bản cũ | Giữ dữ liệu, không ghi đè cấu hình ngoài ý muốn |
+| T63 | Studio 3.2.4 | Đọc/lưu cấu hình LED và tải lại đúng |
+| T64 | LED và BLE đồng thời | Không treo, không làm gián đoạn xác thực |
+
+**Trạng thái nghiệm thu:** chưa xác nhận PASS trên firmware 3.6.7 LAB. Không sử dụng khóa làm phương thức đăng nhập duy nhất. Giữ bản sao lưu riêng tư và phương thức phục hồi độc lập.

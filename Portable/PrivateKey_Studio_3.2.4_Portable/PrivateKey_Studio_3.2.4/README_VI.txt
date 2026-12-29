@@ -1,17 +1,17 @@
-﻿PRIVATEKEY STUDIO 3.1.2 PORTABLE — 13 GESTURES
-Bắt buộc dùng firmware 3.4.2 để tải/lưu 13 phím tắt.
+﻿PRIVATEKEY STUDIO 3.2.4 PORTABLE — ĐÈN THEO TRẠNG THÁI
+Vân tay & PIN → Đèn ZW111 → Đọc cấu hình. Xem HUONG_DAN_367.md.
 Đóng Studio cũ, giải nén thư mục MỚI, chạy BUILD_AND_OPEN.bat.
-Chạy PrivateKeyStudio_3.1.2.exe hoặc OPEN_STUDIO.bat lần sau.
-Nhìn thanh tiêu đề 3.1.2 và FW: 3.4.2 sau kết nối, không phải nhãn giả định.
+Chạy PrivateKeyStudio_3.2.4.exe hoặc OPEN_STUDIO.bat lần sau.
+Nhìn thanh tiêu đề 3.2.4 và FW: 3.6.7 sau kết nối, không phải nhãn giả định.
 Chọn dashboard_fingerprint.txt đúng gói flash mới, quét vân tay, kết nối COM/Wi-Fi, mở kho.
 Truy cập nhanh → tải 13 phím tắt → gán → lưu → thoát quản trị.
-Không sửa PIN, Master, NVS. Chứng chỉ không khớp hoặc hết hạn vẫn bị từ chối.
+Đổi màu chỉ lưu cấu hình đèn. Chứng chỉ không khớp hoặc hết hạn vẫn bị từ chối.
 Chưa build Windows/bo thật.
 
 --- Hướng dẫn tính năng kế thừa ---
-PRIVATEKEY STUDIO 3.1.2 PORTABLE — FLUENT
+PRIVATEKEY STUDIO 3.2.4 PORTABLE — FLUENT
 ======================================
-Windows 11 x64 • ESP32-S3 firmware 3.4.2 Secure Wired
+Windows 11 x64 • ESP32-S3 firmware 3.6.7 Secure Wired
 
 1. Bắt đầu nhanh
 - Giải nén toàn bộ vào một thư mục MỚI trên ổ cứng di động.
@@ -19,7 +19,7 @@ Windows 11 x64 • ESP32-S3 firmware 3.4.2 Secure Wired
   Trình biên dịch .NET Framework csc.exe có sẵn trên máy Windows của bạn
   (đã xác nhận trong lần kiểm tra Studio trước). Không cần ESP-IDF, Python,
   PowerShell hay internet để dựng ứng dụng.
-- Sau khi xuất PrivateKeyStudio_3.1.2.exe, dùng trực tiếp EXE mỗi lần sau;
+- Sau khi xuất PrivateKeyStudio_3.2.4.exe, dùng trực tiếp EXE mỗi lần sau;
   có thể chép riêng EXE đó sang máy Windows có .NET Framework 4.5+.
 - Không cần chạy administrator, không tắt bảo mật Windows.
 - XEM_TRUOC_GIAO_DIEN.html là mô phỏng cục bộ để xem bố cục: không gửi
@@ -83,3 +83,8 @@ Quản lý danh sách client AP thực hiện trên TFT khi bật AP, không ph�
 - Vào TFT, tải cấu hình và xem trước, không cần bấm Lưu.
 - Khóa kho, kiểm tra dữ liệu danh sách không còn hiển thị.
 - Thao tác ghi/xóa chỉ thử bằng dữ liệu thử nghiệm có bản sao lưu.
+
+3.2.4 Universal preview: Trong Truy cập nhanh → Bluetooth AutoType, Tải Bluetooth,
+chọn địa chỉ và Quên thiết bị. Yêu cầu firmware 3.6.0 và kho đã mở qua Wi-Fi hoặc COM.
+TFT giữ OK + vân tay để xóa. Không có chức năng AutoType từ xa.
+Bản này chỉ có nguồn C# và BUILD_AND_OPEN.bat; chưa chạy compiler Windows tại đây.

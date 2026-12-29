@@ -1,4 +1,4 @@
-"""PrivateKey S3 3.4.2 - local Windows flasher (Python 3.9+)."""
+"""PrivateKey S3 3.6.7 - local Windows flasher (Python 3.9+)."""
 import hashlib
 import json
 import re
@@ -19,27 +19,31 @@ def sha256(path):
 
 
 def validated_files(root=ROOT):
-    m = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    if m["version"] != "3.4.2" or m["chip"] != "esp32s3":
-        raise ValueError("Sai phien ban hoac chip.")
-    if m["source_sha256"] != "192a7ce446f5823681b78c8be78a16d1352fb838fa58d78adbbc98c54102a8bd":
-        raise ValueError("Sai ma nguon.")
-    if m["flash_settings"] != {"flash_mode": "dio", "flash_freq": "40m", "flash_size": "16MB"}:
-        raise ValueError("Sai cau hinh flash.")
-    seen = set()
-    args = []
-    for entry in sorted(m["files"], key=lambda e: int(e["offset"], 16)):
-        offset = int(entry["offset"], 16)
-        if offset in seen or EXPECTED.get(offset) != entry["name"]:
-            raise ValueError("Sai offset / ten tep.")
-        seen.add(offset)
-        p = root / entry["name"]
-        if not p.is_file() or p.stat().st_size <= 0 or p.stat().st_size != entry["size"] or sha256(p) != entry["sha256"]:
-            raise ValueError(f"SHA-256 / kich thuoc khong hop le: {p.name}")
-        args += [hex(offset), str(p)]
-    if seen != set(EXPECTED):
-        raise ValueError("Thieu tep firmware.")
-    return args
+    sums = {}
+    for line in (root/"SHA256SUMS.txt").read_text().splitlines():
+        h,name = line.split(None,1)
+        sums[name.strip()] = h
+    for name in [*EXPECTED.values(),"dashboard_fingerprint.txt"]:
+        if sha256(root/name) != sums.get(name):
+            raise ValueError("Sai SHA-256: "+name)
+    data=(root/"privatekey_s3.bin").read_bytes()
+    if not (112<len(data)<=0x300000 and data[0]==233 and data[32:36]==bytes.fromhex("3254cdab")
+            and data[48:80].split(bytes(1))[0]==b"3.6.7" and data[80:112].split(bytes(1))[0]==b"privatekey_s3"):
+        raise ValueError("Sai app 3.6.7")
+    return sums["privatekey_s3.bin"]
+
+
+def check_security(port):
+    from esptool.targets.esp32s3 import ESP32S3ROM
+    chip=ESP32S3ROM(port,115200)
+    try:
+        chip.connect()
+        if chip.secure_download_mode or chip.get_secure_boot_enabled() or chip.get_flash_encryption_enabled():
+            raise RuntimeError("Dung: bo da bat bao mat, khong nap LAB.")
+    finally:
+        try: chip.hard_reset()
+        finally: chip._port.close()
+    time.sleep(0.6)
 
 
 def call_esptool(port, *args, capture=False, baud=115200):
@@ -48,7 +52,7 @@ def call_esptool(port, *args, capture=False, baud=115200):
                           stderr=subprocess.STDOUT if capture else None)
 
 
-FAST_VERSIONS = {"2.9.0", "3.0.0", "3.0.1", "3.0.2", "3.0.3", "3.0.4", "3.0.5", "3.0.6", "3.1.0", "3.1.1", "3.1.2", "3.2.0", "3.3.0", "3.4.0", "3.4.1", "3.4.2"}
+FAST_VERSIONS = {"3.6.6","3.6.5","3.6.4","3.6.3","3.1.1","3.1.2","3.2.0","3.3.0","3.4.0","3.4.1","3.4.2","3.6.0","3.6.1","3.6.2","2.9.0", "3.0.0", "3.0.1", "3.0.2", "3.0.3", "3.0.4", "3.0.5", "3.0.6", "3.1.0", "3.6.7"}
 # Exact layout unchanged from these releases. 0x8000..0x11000 includes
 # partition table, default NVS/PHY and first app sector (for descriptor).
 FAST_META_OFFSET = 0x8000
@@ -64,14 +68,14 @@ def fast_layout_check(meta, target_table):
     table = meta[:0x1000]
     if (not target_table or len(target_table) > 0x1000 or
             table != target_table.ljust(0x1000, b"\xff")):
-        raise ValueError("Bang phan vung khong khop. Chon sao luu FULL truoc.")
+        raise ValueError("Bang phan vung khong khop. Dung nap.")
     app = meta[0x8000:]
     if app[0] != 0xe9 or app[32:36] != b"\x32\x54\xcd\xab":
         raise ValueError("Khong doc duoc app descriptor. Chon sao luu FULL.")
     version = app[48:80].split(b"\0", 1)[0].decode("ascii", errors="replace")
     project = app[80:112].split(b"\0", 1)[0]
     if project != b"privatekey_s3" or version not in FAST_VERSIONS:
-        raise ValueError("Firmware/cu khong nam trong nhom nang cap nhanh. Chon FULL.")
+        raise ValueError("Firmware/cu khong nam trong nhom nang cap nhanh. Dung nap.")
     return version
 
 
@@ -136,8 +140,8 @@ def backup_full(port, folder, baud):
 
 def main():
     from serial.tools import list_ports
-    args = validated_files()
-    print("SHA-256: OK | PrivateKey S3 3.4.2 | ESP32-S3 16MB DIO 40MHz")
+    digest = validated_files()
+    print("SHA-256: OK | PrivateKey S3 3.6.7 | ESP32-S3 16MB DIO 40MHz")
     print("Day la firmware thu nghiem, chua xac nhan chay tren phan cung.")
     ports = list(list_ports.comports())
     if not ports:
@@ -151,12 +155,13 @@ def main():
     else:
         port = next((p.device for p in ports if p.device.upper() == pick.replace(" ", "").upper()), None)
         if port is None: raise ValueError("Lua chon khong hop le.")
+    check_security(port)
     result = call_esptool(port, "flash_id", capture=True)
     print(result.stdout)
     if not re.search(r"Detected flash size:\s*16\s*MB\b", result.stdout, re.IGNORECASE):
         raise RuntimeError("Khong xac minh duoc flash 16MB; dung nap.")
     print("\n1. NANG CAP NHANH: backup du lieu 416 KiB + chi ghi app (khuyen nghi)")
-    print("2. FULL: backup 16MB + ghi bootloader, bang phan vung, app")
+    print("2. Backup FULL 16MB + chi ghi app")
     print("3. Chi backup FULL 16MB")
     print("4. Chi backup du lieu nhanh 416 KiB")
     print("Q. Thoat")
@@ -174,23 +179,25 @@ def main():
     else: baud=backup_full(port, folder, baud)
     print(f"Thoi gian doc/backup: {time.monotonic()-begin:.1f}s")
     if choice in {"3","4"}: return
-    if choice == "1":
-        print("Chi ghi app 0x10000. Giu bootloader, partition va NVS.")
-        write_args=["0x10000", str(ROOT / "privatekey_s3.bin")]
-    else:
-        print("CANH BAO: ghi bootloader, bang phan vung va app; NVS cu co the khong doc duoc.")
-        write_args=args
+    if choice=="2":
+        raw=(folder/"full_flash.bin").read_bytes()
+        fast_layout_check(raw[0x8000:0x11000],(ROOT/"partition-table.bin").read_bytes())
+    print("Chi ghi app 0x10000. Giu bootloader, partition va NVS.")
+    write_args=["0x10000", str(ROOT / "privatekey_s3.bin")]
     print("Khong erase_flash, khong ep ghi bao mat. Khong xoa mau ZW111.")
     if input("Nhap NAP de xac nhan ghi firmware: ").strip() != "NAP":
         print("Da huy. Backup van duoc giu."); return
     begin=time.monotonic()
+    if validated_files()!=digest: raise RuntimeError("App thay doi")
     opts=["write_flash","--compress","--flash_mode","dio","--flash_freq","40m","--flash_size","16MB"]
     try:
         call_esptool(port,*opts,*write_args,baud=baud)
     except subprocess.CalledProcessError:
         if baud<=460800 or input("Ghi loi. Thu lai cung firmware o 460800? Nhap THULAI: ").strip()!="THULAI":
             raise
-        call_esptool(port,*opts,*write_args,baud=460800)
+        baud=460800
+        call_esptool(port,*opts,*write_args,baud=baud)
+    call_esptool(port,"verify_flash",*write_args,baud=baud)
     print(f"Ghi xong, {time.monotonic()-begin:.1f}s. Kiem tra log va FIDO.")
     print("Giu folder backup rieng tu. Backup nhanh KHONG phai anh full flash.")
 

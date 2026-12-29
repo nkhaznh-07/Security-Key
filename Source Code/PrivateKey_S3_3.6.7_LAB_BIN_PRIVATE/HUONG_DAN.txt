@@ -1,0 +1,7 @@
+PrivateKey S3 v3.6.7 LAB • Windows 11 • ESP32-S3 16 MB
+Chỉ dùng cho bo PrivateKey legacy có cùng phân vùng, bootloader tương thích và chưa bật Secure Boot, Flash Encryption. Không nạp bo trống. Bảo đảm có phương án đăng nhập dự phòng. Dùng bo thử trước.
+1. Giải nén toàn bộ gói LAB_BIN_PRIVATE từ Colab vào thư mục riêng. Đóng Studio và Serial Monitor. Cắm cổng COM (CH343). Cần Python 3.9+ và Internet lần đầu.
+2. Chạy FLASH_WINDOWS.bat, chọn số thứ tự hoặc COM4 nếu đúng cổng. Chọn 1 sao lưu nhanh 416 KiB hoặc 2 sao lưu đủ 16 MB trước khi nâng cấp. 3 và 4 chỉ sao lưu. Nếu đường truyền kém chọn 460800 hoặc 115200.
+3. Khi kiểm tra xong, nhập NAP. Chỉ ghi app 0x10000. Không ngắt nguồn. Chờ verify_flash xong. Nếu báo lỗi, dừng và lưu log. Không ép ghi hay xóa flash. Sao lưu nhanh không gồm app, mọi bản sao flash có thể chứa khóa riêng và không gồm mẫu trong cảm biến.
+4. Chạy MONITOR.bat, chọn cổng, nhấn RESET, kiểm tra App version 3.6.7. Ctrl+] để thoát. Trong Studio chọn dashboard_fingerprint.txt của lần build này. Không chọn khởi tạo kho mới.
+Giữ bí mật file BIN và thư mục backup. Không gửi lên mạng.

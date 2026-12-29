@@ -181,18 +181,15 @@ namespace PrivateKeyStudio {
   void Require(){if(api.Token=="")throw new Exception("Mở kho qua USB hoặc Wi-Fi ở mục Kết nối.");}
   async void Work(Func<Task> action){if(busy)return;busy=true;tabs.Enabled=false;UseWaitCursor=true;Report("Đang xử lý…");status.ForeColor=Muted;try{await action();}catch(Exception ex){if(api.Token=="")ClearViews();Report(ex.Message,true);}finally{busy=false;tabs.Enabled=true;UseWaitCursor=false;UpdateChrome();}}
   Task<Dictionary<string,object>> Call(string endpoint,Dictionary<string,object> body=null){return Task.Run(()=>api.Call(endpoint,body));}
-  void ClearViews(){accountData.Clear();fingerCount=-1;searchAccounts.Clear();accountCount.Text="Chưa mở kho";accounts.Items.Clear();fingers.Items.Clear();keys.Items.Clear();keyUnlocked=false;bootLoaded=false;quickLoaded=false;qFavorite.Items.Clear();qRows.Controls.Clear();qIds.Clear();qModeFields.Clear();pinState.Text="Chưa mở kho";fingerState.Text="Chưa mở kho";bootTitle.Clear();bootSub.Clear();logoImage="";bootState.Text="Chưa tải cấu hình";if(theme.Items.Count>0)theme.SelectedIndex=0;if(logo.Items.Count>0)logo.SelectedIndex=0;tftPreview.Invalidate();wifiStatus.Text="Kho đang khóa";}
+  void ClearViews(){sceneData=null;fxSupported=false;ledChoice.SelectedIndex=-1;accountData.Clear();fingerCount=-1;searchAccounts.Clear();accountCount.Text="Chưa mở kho";accounts.Items.Clear();fingers.Items.Clear();keys.Items.Clear();keyUnlocked=false;bootLoaded=false;quickLoaded=false;qFavorite.Items.Clear();qRows.Controls.Clear();qIds.Clear();qModeFields.Clear();pinState.Text="Chưa mở kho";fingerState.Text="Chưa mở kho";bootTitle.Clear();bootSub.Clear();logoImage="";bootState.Text="Chưa tải cấu hình";if(theme.Items.Count>0)theme.SelectedIndex=0;if(logo.Items.Count>0)logo.SelectedIndex=0;tftPreview.Invalidate();wifiStatus.Text="Kho đang khóa";}
   bool Confirm(string s){return MessageBox.Show(this,s,"Xác nhận",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;}
   public Studio(){
-   this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(
-       Application.ExecutablePath
-   );
-   Text="PrivateKey Studio 3.1.2 • Portable";StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);Size=new Size(1320,850);MinimumSize=new Size(940,650);BackColor=Bg;ForeColor=Ink;Font=Design.FontAt(10.5f);
+   Text="PrivateKey Studio 3.2.4 • Portable";StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);Size=new Size(1320,850);MinimumSize=new Size(940,650);BackColor=Bg;ForeColor=Ink;Font=Design.FontAt(10.5f);
    Design.Buffered(this);
    var sidebar=new Panel{Dock=DockStyle.Left,Width=228,BackColor=Design.Sidebar,Tag="sidebar"};
    var brand=new Panel{Dock=DockStyle.Top,Height=109,Padding=new Padding(18,18,12,0),BackColor=Design.Sidebar,Tag="sidebar"};
    var mark=new BrandMark{Location=new Point(18,21),Size=new Size(36,36)};brand.Controls.Add(mark);var name=LabelOf("PrivateKey",18,true);name.Location=new Point(60,17);brand.Controls.Add(name);
-   var sub=LabelOf("Studio 3.1.2 Portable",9);sub.ForeColor=Muted;sub.Tag="muted";sub.Location=new Point(62,49);brand.Controls.Add(sub);
+   var sub=LabelOf("Studio 3.2.4 Portable",9);sub.ForeColor=Muted;sub.Tag="muted";sub.Location=new Point(62,49);brand.Controls.Add(sub);
    var navPanel=new Panel{AutoScroll=true,Dock=DockStyle.Fill,BackColor=Design.Sidebar,Tag="sidebar",Padding=new Padding(0,4,0,0)};
    string[] names={"Tổng quan","Kết nối","Tài khoản","Vân tay & PIN","Passkey","Khởi động TFT","USB / COM","Khôi phục","Truy cập nhanh"};
    string[] icons={"home","connect","vault","finger","key","screen","usb","recovery","key"};
@@ -219,7 +216,7 @@ namespace PrivateKeyStudio {
   FlowLayoutPanel Metric(string label,Label value,string desc){var c=Section(label,"");value.AutoSize=true;value.Font=Design.FontAt(21,true);value.ForeColor=Ink;c.Controls.Add(value);var note=LabelOf(desc,10);note.Tag="muted";note.ForeColor=Muted;c.Controls.Add(note);return c;}
   void MakeOverview(){
    var f=Page("Tổng quan","Quản lý khóa bảo mật cá nhân từ một nơi.");
-   var hero=Section("PrivateKey S3","Thiết bị ESP32-S3 · Hỗ trợ firmware 3.4.2");
+   var hero=Section("PrivateKey S3","Thiết bị ESP32-S3 · Hỗ trợ firmware 3.6.7");
    homeDetail.AutoSize=true;homeDetail.Font=Design.FontAt(11);homeDetail.Tag="muted";hero.Controls.Add(homeDetail);
    hero.Controls.Add(Row(Btn("Kết nối thiết bị",()=>tabs.SelectedIndex=1,true),Btn("Chẩn đoán COM",()=>tabs.SelectedIndex=6)));f.Controls.Add(hero);
    f.Controls.Add(Pair(Metric("Kết nối",homeConnection,"USB / COM hoặc Wi-Fi"),Metric("Kho bảo mật",homeVault,"Phiên quản trị trong RAM")));
@@ -286,11 +283,70 @@ namespace PrivateKeyStudio {
     var answer=dlg.ShowDialog(this)==DialogResult.OK?edits.Select(x=>x.Text).ToArray():null;foreach(var t in edits)t.Clear();return answer;
    }
   }
-  async Task RefreshFingers(){Require();var r=await Call("/api/fingers");var data=Items(r).ToList();fingerCount=data.Count;foreach(var d in data)d["role"]=N(d,"id")==N(r,"primary")?"Chính":"Phụ";RefreshList(fingers,data,"id","name","role");fingerState.Text=data.Count+"/"+S(r,"limit")+" mẫu — chỉ mẫu chính xác thực các chức năng quan trọng.";}
+  Dictionary<string,object> sceneData;
+  readonly ComboBox ledScene=new ComboBox(),ledChoice=new ComboBox(),ledFX=new ComboBox(),ledEnd=new ComboBox();
+  readonly NumericUpDown ledPeriod=new NumericUpDown{Minimum=0,Maximum=100,Width=85},ledCycles=new NumericUpDown{Minimum=0,Maximum=255,Width=85};
+  bool fxSupported;
+  void UpdateLights(){
+   bool manual=fxSupported&&ledChoice.SelectedIndex>=2;
+   ledFX.Enabled=manual;
+   ledEnd.Enabled=manual&&ledFX.SelectedIndex==1;
+   ledPeriod.Enabled=ledCycles.Enabled=manual&&ledFX.SelectedIndex>0;
+  }
+  void ReadScene(){
+   int i=ledScene.SelectedIndex;
+   if(i<0||ledChoice.Items.Count==0)return;
+   ledChoice.Items[0]=i==0?"Tự động theo cảm biến":"Theo bình thường";
+   string k="scene"+i;
+   var item=sceneData!=null&&sceneData.ContainsKey(k)?sceneData[k] as Dictionary<string,object>:null;
+   fxSupported=item!=null;
+   ledChoice.SelectedIndex=fxSupported?N(item,"led"):-1;
+   ledFX.SelectedIndex=fxSupported?N(item,"effect"):0;
+   ledEnd.SelectedIndex=fxSupported?N(item,"endColor"):0;
+   ledPeriod.Value=fxSupported?N(item,"period"):0;
+   ledCycles.Value=fxSupported?N(item,"cycles"):0;
+   UpdateLights();
+  }
+  async Task RefreshFingers(){Require();var r=await Call("/api/fingers");sceneData=r;ReadScene();
+   var data=Items(r).ToList();fingerCount=data.Count;foreach(var d in data)d["role"]=N(d,"id")==N(r,"primary")?"Chính":"Phụ";RefreshList(fingers,data,"id","name","role");fingerState.Text=data.Count+"/"+S(r,"limit")+" mẫu — chỉ mẫu chính xác thực các chức năng quan trọng.";}
   void MakeFingers(){
    var f=Page("Vân tay & PIN","Dùng PIN AutoType 6 số hiện tại và xác nhận chủ sở hữu trực tiếp trên TFT. Không tự đặt lại PIN.");
    var fc=Section("Mẫu sinh trắc học","ZW111 · Mẫu chính và mẫu phụ");f.Controls.Add(fc);ListStyle(fingers,"ID","Tên","Vai trò");fingers.Height=220;fc.Controls.Add(fingers);fingerState.AutoSize=true;fingerState.ForeColor=Muted;fingerState.Tag="muted";fc.Controls.Add(fingerState);
    fc.Controls.Add(Row(Btn("Làm mới",()=>Work(async()=>{await RefreshFingers();Report("Đã tải mẫu vân tay.");})),Btn("Thêm",()=>FingerOp("add",null),true),Btn("Kiểm tra",()=>FingerOp("test",null)),Btn("Đổi tên",()=>FingerOp("rename",Selected(fingers))),Btn("Đặt làm chính",()=>FingerOp("primary",Selected(fingers)))));
+   var light=Section("Đèn ZW111","Firmware 3.6.7 · Đọc cấu hình trước khi đổi. Khi chuyển chế độ tự động / thủ công, ngắt và cấp lại nguồn cảm biến.");
+   f.Controls.Add(light);
+   QuickCombo(ledChoice,new[]{"Tự động theo cảm biến","Tắt","Xanh dương","Xanh lá","Xanh ngọc","Đỏ","Tím","Vàng","Trắng"});
+   ledChoice.SelectedIndex=-1;
+   var preview=new PictureBox{Width=42,Height=42,Margin=new Padding(4,4,10,4)};
+   Color[] swatches={Color.Gray,Color.Black,Color.DodgerBlue,Color.LimeGreen,Color.Cyan,Color.Red,Color.Magenta,Color.Gold,Color.White};
+   preview.Paint+=(sender,e)=>{
+     int idx=ledChoice.SelectedIndex;
+     e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+     using(var pen=new Pen(idx<0?Color.Gray:swatches[idx],5)){
+       if(idx<=0)pen.DashStyle=System.Drawing.Drawing2D.DashStyle.Dot;
+       e.Graphics.DrawEllipse(pen,6,6,preview.Width-13,preview.Height-13);
+     }
+   };
+   QuickCombo(ledFX,new[]{"Sáng liên tục","Thở","Nhấp nháy","Sáng dần","Tắt dần"});
+   QuickCombo(ledEnd,new[]{"Cùng màu","Xanh dương","Xanh lá","Xanh ngọc","Đỏ","Tím","Vàng","Trắng"});
+   ledChoice.SelectedIndexChanged+=(sender,e)=>{UpdateLights();preview.Invalidate();};
+   ledFX.SelectedIndexChanged+=(sender,e)=>UpdateLights();
+   QuickCombo(ledScene,new[]{"Bình thường","Chờ quét","Quét thành công","Quét thất bại"});
+   ledScene.SelectedIndexChanged+=(sender,e)=>ReadScene();
+   light.Controls.Add(Row(LabelOf("Trạng thái"),ledScene));
+   light.Controls.Add(LabelOf("Lưu từng trạng thái trước khi chuyển. Kết quả hiện khoảng 1 giây.",10));
+   light.Controls.Add(Row(preview,ledChoice,Btn("Đọc cấu hình",()=>Work(async()=>{await RefreshFingers();Report(fxSupported?"Đã đọc cấu hình đèn.":"Chỉnh hiệu ứng cần firmware 3.6.7.");}))));
+   light.Controls.Add(Row(LabelOf("Hiệu ứng"),ledFX));
+   light.Controls.Add(Row(LabelOf("Màu cuối khi thở"),ledEnd));
+   light.Controls.Add(Row(LabelOf("Chu kỳ × 0,1 giây"),ledPeriod,LabelOf("Số lần lặp"),ledCycles));
+   light.Controls.Add(LabelOf("Chu kỳ 0 dùng tốc độ mặc định. Số lần 0 lặp liên tục.",10));
+   light.Controls.Add(Row(Btn("Lưu đèn ZW111",()=>{
+     int choice=ledChoice.SelectedIndex;
+     if(!fxSupported||choice<0)throw new Exception("Đọc cấu hình trên firmware 3.6.7 rồi chọn màu.");
+     if(ledScene.SelectedIndex>0&&(!sceneData.ContainsKey("scene0")||N((Dictionary<string,object>)sceneData["scene0"],"led")==0))throw new Exception("Hãy lưu Bình thường ở chế độ Tắt hoặc một màu trước.");
+     FingerOp("light",D("id",choice,"scene",ledScene.SelectedIndex,"effect",ledFX.SelectedIndex,"endColor",ledEnd.SelectedIndex,"period",(int)ledPeriod.Value,"cycles",(int)ledCycles.Value));
+   },true)));
+   UpdateLights();
    var pc=Section("PIN AutoType","PIN 6 số riêng với PIN FIDO.");f.Controls.Add(pc);pinState.AutoSize=true;pinState.ForeColor=Ink;pc.Controls.Add(pinState);
    pc.Controls.Add(Row(Btn("Trạng thái PIN",()=>Work(async()=>{await RefreshPin();Report("Đã đọc trạng thái PIN.");})),Btn("Đặt PIN mới",()=>ChangePin()),Btn("Tắt PIN AutoType",()=>DisablePin())));
   }
@@ -308,11 +364,13 @@ namespace PrivateKeyStudio {
   }
   void FingerOp(string op,Dictionary<string,object> d){
    Require();bool naming=op=="add"||op=="rename";
-   var a=Prompt("Xác thực vân tay – "+op,naming?new[]{"Tên vân tay","PIN AutoType hiện tại"}:new[]{"PIN AutoType hiện tại"},naming?new[]{d==null?"":S(d,"name"),""}:new[]{""},naming?new[]{false,true}:new[]{true});
+   var a=Prompt(op=="light"?"Lưu đèn ZW111":"Xác thực vân tay – "+op,naming?new[]{"Tên vân tay","PIN AutoType hiện tại"}:new[]{"PIN AutoType hiện tại"},naming?new[]{d==null?"":S(d,"name"),""}:new[]{""},naming?new[]{false,true}:new[]{true});
    if(a==null)return;string p=a[a.Length-1],name=naming?a[0].Trim().Normalize():"";Array.Clear(a,0,a.Length);
    if(!Regex.IsMatch(p,@"\A[0-9]{6}\z")||(naming&&(name==""||Encoding.UTF8.GetByteCount(name)>32)))throw new Exception("PIN 6 số; tên tối đa 32 byte UTF-8.");
    if(!Confirm("Giữ OK trên TFT, quét vân tay chính hiện tại, sau đó làm theo TFT. UP để hủy khi quét."))return;
-   Work(async()=>{try{var r=await Call("/api/fingers",D("op",op,"id",d==null?-1:N(d,"id"),"name",name,"pin",p));await RefreshFingers();Report(op=="test"?"Quét thành công, ID: "+S(r,"id"):"Đã lưu thay đổi vân tay.");}finally{p=null;}});
+   Work(async()=>{try{var body=D("op",op,"id",d==null?-1:N(d,"id"),"name",name,"pin",p);
+    if(op=="light")foreach(string field in new[]{"scene","effect","endColor","period","cycles"})body[field]=N(d,field);
+    var r=await Call("/api/fingers",body);await RefreshFingers();Report(op=="light"?(B(r,"power_cycle")?"Đã lưu chế độ. Ngắt hẳn nguồn ZW111, cấp lại rồi mở chức năng vân tay.":"Đã lưu cấu hình đèn. Kiểm tra màu trên ZW111."):op=="test"?"Quét thành công, ID: "+S(r,"id"):"Đã lưu thay đổi vân tay.");}finally{p=null;}});
   }
   async Task RefreshKeys(){Require();if(!keyUnlocked)throw new Exception("Mở quản lý Passkey bằng PIN FIDO.");var r=await Call("/api/passkeys/list",D("page",page));keyRevision=N(r,"revision");RefreshList(keys,Items(r),"slot","rp","display");keyPage.Text="Trang "+(page+1)+"/16";}
   void MakePasskeys(){
@@ -372,7 +430,7 @@ namespace PrivateKeyStudio {
    Require();quickLoaded=false;await RefreshAccounts();var d=await Call("/api/quick");
    qRevision=N(d,"revision");if(qRevision!=revision)throw new Exception("Danh sách đã đổi. Tải lại.");
    int[] ks=((IEnumerable)d["keys"]).Cast<object>().Select(x=>Convert.ToInt32(x)).ToArray(),ms=((IEnumerable)d["modes"]).Cast<object>().Select(x=>Convert.ToInt32(x)).ToArray();
-   if(ks.Length!=13||ms.Length!=16)throw new Exception("Firmware chưa hỗ trợ 13 phím tắt. Hãy nạp bản 3.4.2 và kết nối lại; chưa ghi dữ liệu.");
+   if(ks.Length!=13||ms.Length!=16)throw new Exception("Firmware chưa hỗ trợ 13 phím tắt. Hãy nạp bản 3.6.7 và kết nối lại; chưa ghi dữ liệu.");
    if(ks.Any(x=>x<0||x>=QAction.Length)||ms.Any(x=>x<0||x>=QMode.Length))throw new Exception("Giá trị cấu hình không hợp lệ");
    for(int i=0;i<13;i++)qKeys[i].SelectedIndex=ks[i];
    qIds.Clear();qIds.Add(16);qFavorite.Items.Clear();qFavorite.Items.Add("Chưa chọn (mở AutoType)");
@@ -382,9 +440,15 @@ namespace PrivateKeyStudio {
   }
   void MakeQuick(){
    var f=Page("Truy cập nhanh","UP/DOWN chọn, OK mở. Phím tắt chỉ tại menu chính • 13 thao tác.");
-   var c=Section("Cấu hình phím tắt","Yêu cầu firmware 3.4.2. Nhấn 2–3 lần (280 ms mỗi khoảng), giữ 1,5 giây hoặc nhấn đồng thời 2–3 nút rồi nhả.");
+   var c=Section("Cấu hình phím tắt","Yêu cầu firmware 3.6.7. Nhấn 2–3 lần (280 ms mỗi khoảng), giữ 1,5 giây hoặc nhấn đồng thời 2–3 nút rồi nhả.");
    c.Controls.Add(Row(Btn("Tải cấu hình",()=>Work(async()=>{await LoadQuick();Report("Đã tải phím tắt.");}),true),Btn("Lưu phím tắt",()=>{Require();if(!quickLoaded||qFavorite.SelectedIndex<0)throw new Exception("Tải cấu hình trước.");if(!Confirm("Lưu phím tắt? Xác thực PIN và vân tay vẫn bắt buộc."))return;int[] modes=Enumerable.Repeat(5,16).ToArray();foreach(var a in qModeFields)modes[a.Key]=a.Value.SelectedIndex;var payload=D("revision",qRevision,"keys",qKeys.Select(k=>k.SelectedIndex).ToArray(),"startup",0,"favorite",qIds[qFavorite.SelectedIndex],"modes",modes);quickLoaded=false;Work(async()=>{await Call("/api/quick",payload);await LoadQuick();Report("Đã lưu phím tắt. Thoát chế độ quản trị để dùng.");});},true)));
    f.Controls.Add(c);
+   var ble=Section("Bluetooth AutoType","TFT → Bluetooth → Thử bàn phím để gõ demo123. Chọn Nhập BLE để dùng tài khoản.");
+   var peers=new ComboBox();ComboStyle(peers);peers.DropDownStyle=ComboBoxStyle.DropDownList;peers.Width=280;
+   var bleState=LabelOf("Chưa tải danh sách Bluetooth.");
+   Func<Task> loadBle=async()=>{Require();var d=await Call("/api/ble");peers.Items.Clear();foreach(var x in (IEnumerable)d["items"])peers.Items.Add(Convert.ToString(x));if(peers.Items.Count>0)peers.SelectedIndex=0;bleState.Text=peers.Items.Count+"/"+N(d,"capacity")+" thiết bị đã lưu";};
+   ble.Controls.Add(Row(peers,Btn("Tải Bluetooth",()=>Work(async()=>{await loadBle();Report("Đã tải Bluetooth.");})),Btn("Quên thiết bị",()=>{Require();if(peers.SelectedItem==null)throw new Exception("Chọn thiết bị trước.");var addr=Convert.ToString(peers.SelectedItem);if(!Confirm("Quên "+addr+"? Giữ OK trên TFT rồi quét vân tay."))return;Work(async()=>{Report("Giữ OK và xác thực vân tay trên TFT.");await Call("/api/ble",D("address",addr));await loadBle();Report("Đã xóa ghép nối.");});})));
+   ble.Controls.Add(bleState);f.Controls.Add(ble);
    string[] labels={"UP × 2","DOWN × 2","OK × 2","Giữ UP","Giữ DOWN","Giữ OK","UP + DOWN","UP + OK","DOWN + OK","UP × 3","DOWN × 3","OK × 3","UP + DOWN + OK"};
    string[] groups={"Nhấn đúp","Nhấn ba lần","Nhấn giữ","Tổ hợp nút"};
    int[][] indexes={new[]{0,1,2},new[]{9,10,11},new[]{3,4,5},new[]{6,7,8,12}};
@@ -423,7 +487,7 @@ namespace PrivateKeyStudio {
    card.Controls.Add(LabelOf("2. Sao lưu / nạp firmware",15,true));card.Controls.Add(LabelOf("Chọn FLASH_WINDOWS.bat trong gói firmware đã build, không phải gói Source. Công cụ cũ kiểm tra checksum và có chế độ backup."));
    card.Controls.Add(Row(Btn("Mở bộ nạp firmware",()=>{using(var d=new OpenFileDialog{Filter="Bộ nạp FLASH_WINDOWS.bat|FLASH_WINDOWS.bat",CheckFileExists=true})if(d.ShowDialog()==DialogResult.OK){if(!String.Equals(Path.GetFileName(d.FileName),"FLASH_WINDOWS.bat",StringComparison.OrdinalIgnoreCase)||!File.Exists(Path.Combine(Path.GetDirectoryName(d.FileName),"flash_windows.py")))throw new Exception("Chọn bộ nạp gốc trong gói firmware đã build.");if(!Confirm("Chỉ chạy gói firmware do bạn tin cậy. Chọn chế độ sao lưu hoặc nâng cấp bảo toàn dữ liệu trong công cụ. Studio sẽ đóng COM. Tiếp tục?"))return;if(api.Wire!=null)throw new Exception("Ngắt USB quản trị và thoát chế độ USB trên TFT trước khi nạp.");CloseSerial();Process.Start(new ProcessStartInfo(d.FileName){WorkingDirectory=Path.GetDirectoryName(d.FileName),UseShellExecute=true});}},true)));
    card.Controls.Add(LabelOf("3. PIN bị khóa",15,true));card.Controls.Add(LabelOf("AutoType: dùng Master hiện tại và chức năng Đặt PIN mới ở mục Vân tay & PIN. FIDO PIN: không reset tự động; dùng phương thức đăng nhập dự phòng trước."));
-   card.Controls.Add(LabelOf("Không khôi phục được Master đã quên bằng ứng dụng. Quản trị UART cần firmware 3.4.2. Nếu cổng bị khóa, thoát Quản lý USB trên TFT trước khi nạp."));
+   card.Controls.Add(LabelOf("Không khôi phục được Master đã quên bằng ứng dụng. Quản trị UART cần firmware 3.6.7. Nếu cổng bị khóa, thoát Quản lý USB trên TFT trước khi nạp."));
   }
  }
 }
