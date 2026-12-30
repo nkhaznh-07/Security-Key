@@ -1,0 +1,15 @@
+PrivateKey Studio 3.2.7 — Preview Layout Fix
+© 2026 Nguyễn Duy Khánh
+
+Khắc phục:
+- Khung Xem trước TFT được đặt trong TableLayoutPanel hai cột rõ ràng.
+- Tránh lỗi FlowLayoutPanel Pair làm co/ẩn cột xem trước ở một số cấu hình DPI/kích thước cửa sổ.
+- Khung TFT có kích thước tối thiểu 190x238 để luôn nhìn thấy.
+- Không thay đổi firmware, API, dữ liệu NVS hoặc giao thức bảo mật.
+
+Sau khi giải nén:
+1. Đóng PrivateKey Studio.
+2. Thay thư mục Studio cũ bằng thư mục Studio trong gói patch.
+3. Chạy BUILD_AND_OPEN.bat trên Windows.
+4. Mở Khởi động TFT; khung Xem trước TFT nằm ở cột bên phải.
+Chưa có EXE dựng sẵn; cần build bằng Windows csc.exe.

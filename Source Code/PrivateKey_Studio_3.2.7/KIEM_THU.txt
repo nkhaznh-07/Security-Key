@@ -1,0 +1,3 @@
+﻿Studio source updated; Windows build not tested.
+
+3.2.7 — Kiểm thử bổ sung cần thực hiện trên Windows: Theme Gallery, đổi màn hình xem trước, DPI, kết nối COM/Wi-Fi và lưu/đọc lại cấu hình.
